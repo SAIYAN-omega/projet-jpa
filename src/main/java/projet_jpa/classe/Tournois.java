@@ -1,6 +1,12 @@
 package projet_jpa.classe;
 
 import javax.persistence.*;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.List;
 
 @Entity
@@ -9,6 +15,7 @@ public class Tournois
 {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+
     @Column(name = "ID")
     private int id;
     @Column(name = "nom")
@@ -57,5 +64,39 @@ public class Tournois
 
     public void setMatch(List<Match> match) {
         this.match = match;
+    }
+
+    public Tournois remplirTournois(String[] donneNettoyer,EntityTransaction transaction,EntityManager entityManager)
+    {
+        Tournois tournois = new Tournois();
+        if(!verificationDoublen(donneNettoyer[5],entityManager))
+        {
+            tournois.setNom(donneNettoyer[5].replaceAll("'"," "));
+            transaction.begin();
+            entityManager.persist(tournois);
+            transaction.commit();
+        }
+        else
+        {
+            String requete = "select t from Tournois t where t.nom='" + donneNettoyer[5].replaceAll("'"," ") + "'";
+            TypedQuery<Tournois> query = entityManager.createQuery(requete,Tournois.class);
+            List<Tournois> tournois5 = query.getResultList();
+            tournois = tournois5.get(0);
+        }
+        return tournois;
+    }
+
+    public boolean verificationDoublen(String nom,EntityManager entityManager)
+    {
+
+        String nomNettoyer = nom.replaceAll("'"," ");
+        String requete = "select t from Tournois t where t.nom='" + nomNettoyer + "'";
+        TypedQuery<Tournois> query = entityManager.createQuery(requete,Tournois.class);
+        List<Tournois> tournois = query.getResultList();
+        if(tournois.size() == 0)
+        {
+            return false;
+        }
+        return true;
     }
 }

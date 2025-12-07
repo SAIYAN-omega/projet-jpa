@@ -3,6 +3,7 @@ package projet_jpa.classe;
 import javax.persistence.*;
 import javax.xml.crypto.Data;
 import java.sql.Date;
+import java.util.Calendar;
 import java.util.List;
 
 @Entity
@@ -13,12 +14,12 @@ public class Buteur
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ID")
     private int id;
-    @Column(name = "nom")
-    private String nom;
-    @Column(name = "prenom")
-    private String prenom;
+//    @Column(name = "nom")
+//    private String nom;
+//    @Column(name = "prenom")
+//    private String prenom;
     @Column(name = "minuteBut")
-    private Date minuteBut;
+    private int minuteBut;
     @Column(name = "butCsc")
     private boolean butCsc;
     @Column(name = "butPenalty")
@@ -43,31 +44,14 @@ public class Buteur
     public Buteur() {
     }
 
-    public Buteur(String nom, String prenom, Date minuteBut, boolean butCsc, boolean butPenalty, List<Match> listeMatch, Equipe equipe) {
-        this.nom = nom;
-        this.prenom = prenom;
+    public Buteur(int minuteBut, boolean butCsc, boolean butPenalty, Equipe equipe, Joueur joueur) {
         this.minuteBut = minuteBut;
         this.butCsc = butCsc;
         this.butPenalty = butPenalty;
-        this.listeMatch = listeMatch;
         this.equipe = equipe;
+        this.joueur = joueur;
     }
 
-    public String getNom() {
-        return nom;
-    }
-
-    public void setNom(String nom) {
-        this.nom = nom;
-    }
-
-    public String getPrenom() {
-        return prenom;
-    }
-
-    public void setPrenom(String prenom) {
-        this.prenom = prenom;
-    }
 
     public List<Match> getListeMatch() {
         return listeMatch;
@@ -85,11 +69,11 @@ public class Buteur
         this.equipe = equipe;
     }
 
-    public Date getMinuteBut() {
+    public int getMinuteBut() {
         return minuteBut;
     }
 
-    public void setMinuteBut(Date minuteBut) {
+    public void setMinuteBut(int minuteBut) {
         this.minuteBut = minuteBut;
     }
 
@@ -107,5 +91,66 @@ public class Buteur
 
     public void setButPenalty(boolean butPenalty) {
         this.butPenalty = butPenalty;
+    }
+
+    public Joueur getJoueur() {
+        return joueur;
+    }
+
+    public void setJoueur(Joueur joueur) {
+        this.joueur = joueur;
+    }
+
+    public void remplirButeur(List<String> lines,EntityTransaction transaction,EntityManager entityManager)
+    {
+        Equipe equipe = new Equipe();
+        Joueur joueur = new Joueur();
+        String[] donnerNettoyer = {};
+        String[] date = {};
+        boolean butCsc = false;
+        boolean penalty = false;
+        int minuteBut = 0;
+
+        for (int i = 0; i < lines.size(); i++)
+        {
+            Buteur buteur = new Buteur();
+            donnerNettoyer = TraitementFichier.nettoyerDonner(lines,i);
+            if(donnerNettoyer[3] == donnerNettoyer[1])
+            {
+                date = TraitementFichier.separateurDate(donnerNettoyer);
+                equipe = equipe.equipeQuiAMarquer(date,donnerNettoyer[1],entityManager);
+            }
+            else
+            {
+                date = TraitementFichier.separateurDate(donnerNettoyer);
+                equipe = equipe.equipeQuiAMarquer(date,donnerNettoyer[2],entityManager);
+            }
+            buteur.setEquipe(equipe);
+
+            joueur = joueur.remplirJoueur(donnerNettoyer,transaction,entityManager);
+            buteur.setJoueur(joueur);
+
+            butCsc = TraitementFichier.TransformeStringEnBool(donnerNettoyer,6);
+            buteur.setButCsc(butCsc);
+
+            penalty = TraitementFichier.TransformeStringEnBool(donnerNettoyer,7);
+            buteur.setButPenalty(penalty);
+            if(!donnerNettoyer[5].equals("NA"))
+            {
+                buteur.setMinuteBut(Integer.parseInt(donnerNettoyer[5]));
+            }
+            else
+            {
+                buteur.setMinuteBut(0);
+            }
+            transaction.begin();
+            entityManager.persist(buteur);
+            if(i % 100 == 0)
+            {
+                entityManager.flush();
+                entityManager.clear();
+            }
+            transaction.commit();
+        }
     }
 }

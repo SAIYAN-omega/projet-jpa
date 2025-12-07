@@ -9,6 +9,7 @@ public class Joueur
 {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+
     @Column(name = "ID")
     private int id;
     @Column(name = "nom")
@@ -75,6 +76,73 @@ public class Joueur
 
     public void setEquipe(Equipe equipe) {
         this.equipe = equipe;
+    }
+
+    public Joueur remplirJoueur(String[] donnerNetoyer,EntityTransaction transaction,EntityManager entityManager)
+    {
+        Joueur joueur = new Joueur();
+        Equipe equipe = new Equipe();
+
+        String[] prenomEtNom = {};
+        String[] date = {};
+        prenomEtNom = TraitementFichier.separateurPrenomNom(donnerNetoyer);
+        if(!verificationDoublon(prenomEtNom,entityManager))
+        {
+            if(prenomEtNom.length == 1)
+            {
+                joueur.setNom(prenomEtNom[0]);
+                joueur.setPrenom(null);
+            }
+            else
+            {
+                joueur.setNom(prenomEtNom[1]);
+                joueur.setPrenom(prenomEtNom[0]);
+            }
+            joueur.setNombreBut(1);
+            date = TraitementFichier.separateurDate(donnerNetoyer);
+            equipe = equipe.equipeQuiAMarquer(date,donnerNetoyer[3],entityManager);
+            joueur.setEquipe(equipe);
+            transaction.begin();
+            entityManager.persist(joueur);
+            transaction.commit();
+        }
+        else
+        {
+            String requete = "";
+            if (prenomEtNom.length == 1)
+            {
+                requete = "SELECT j FROM Joueur j where j.nom='" + prenomEtNom[0].replaceAll("'", "-") + "'";
+            }
+            else
+            {
+                requete = "SELECT j FROM Joueur j where j.nom='" + prenomEtNom[1].replaceAll("'", "-") + "' and j.prenom='" + prenomEtNom[0].replaceAll("'", "-") + "'";
+            }
+            TypedQuery<Joueur> query = entityManager.createQuery(requete, Joueur.class);
+            List<Joueur> joueurs = query.getResultList();
+            joueur = joueurs.get(0);
+            joueur.setNombreBut(joueur.getNombreBut()+1);
+        }
+        return joueur;
+    }
+
+    public boolean verificationDoublon(String[] prenomNom,EntityManager entityManager)
+    {
+        String requete = "";
+        if(prenomNom.length == 1)
+        {
+            requete = "SELECT j FROM Joueur j where j.nom='" + prenomNom[0].replaceAll("'", "-") + "'";
+        }
+        else
+        {
+            requete = "SELECT j FROM Joueur j where j.nom='" + prenomNom[1].replaceAll("'", "-") + "' and j.prenom='" + prenomNom[0].replaceAll("'", "-") + "'";
+        }
+        TypedQuery<Joueur> query = entityManager.createQuery(requete,Joueur.class);
+        List<Joueur> equipe = query.getResultList();
+        if(equipe.size() == 0)
+        {
+            return false;
+        }
+        return true;
     }
 
 }
