@@ -85,11 +85,9 @@ public class TirAuBut
     }
 
 
-    public Equipe selectionnerEquipe(String nomEquipe,Tournois tournois,EntityManager entityManager)
+    public Equipe selectionnerEquipe(String nomEquipe,EntityManager entityManager)
     {
-        System.out.println(tournois.getNom());
-        System.out.println(nomEquipe);
-        String requete = "select e from Equipe e join e.tournois t where e.nom='" + nomEquipe + "' and t.nom='" + tournois.getNom().replaceAll("'"," ") + "'";
+        String requete = "select e from Equipe e where e.nom='" + nomEquipe + "'";
         TypedQuery<Equipe> query = entityManager.createQuery(requete, Equipe.class);
         List<Equipe> equipe = query.getResultList();
         return equipe.get(0);

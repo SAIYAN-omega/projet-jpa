@@ -22,9 +22,6 @@ public class Equipe
     private String nom;
     @OneToMany(mappedBy = "equipe")
     private List<Joueur> listJoueur;
-    @ManyToOne
-    @JoinColumn(name = "ID_tournois")
-    private Tournois tournois;
 
     @OneToMany(mappedBy = "equipeHote")
     private List<Match> listeMatchHote;
@@ -41,10 +38,10 @@ public class Equipe
     public Equipe() {
     }
 
-    public Equipe(String nom, List<Joueur> listJoueur, Tournois tournois, List<Match> listeMatchHote, List<Match> listeMatchInviter, List<Match> listeMatchGagnante) {
+    public Equipe(String nom, List<Joueur> listJoueur, List<Match> listeMatchHote, List<Match> listeMatchInviter, List<Match> listeMatchGagnante) {
         this.nom = nom;
         this.listJoueur = listJoueur;
-        this.tournois = tournois;
+
         this.listeMatchHote = listeMatchHote;
         this.listeMatchInviter = listeMatchInviter;
         this.listeMatchGagnante = listeMatchGagnante;
@@ -74,14 +71,6 @@ public class Equipe
         this.listJoueur = listJoueur;
     }
 
-    public Tournois getTournois() {
-        return tournois;
-    }
-
-    public void setTournois(Tournois tournois) {
-        this.tournois = tournois;
-    }
-
     public List<Match> getListeMatchHote() {
         return listeMatchHote;
     }
@@ -103,13 +92,12 @@ public class Equipe
         this.listeMatchGagnante = listeMatchGagnante;
     }
 
-    public Equipe remplirEquipe(String[] donnerNettoyer,int index,EntityTransaction transaction,EntityManager entityManager,Tournois tournois)
+    public Equipe remplirEquipe(String[] donnerNettoyer,int index,EntityTransaction transaction,EntityManager entityManager)
     {
         Equipe equipe = new Equipe();
-        if(!verificationDoublen(donnerNettoyer[index], tournois.getNom(), entityManager))
+        if(!verificationDoublen(donnerNettoyer[index], entityManager))
         {
             equipe.setNom(donnerNettoyer[index]);
-            equipe.setTournois(tournois);
             transaction.begin();
             entityManager.persist(equipe);
             entityManager.flush();
@@ -118,7 +106,7 @@ public class Equipe
         }
         else
         {
-            String requete = "SELECT e FROM Equipe e JOIN e.tournois t WHERE e.nom='" + donnerNettoyer[index] + "' and t.nom='" + tournois.getNom() + "'";
+            String requete = "SELECT e FROM Equipe e WHERE e.nom='" + donnerNettoyer[index] + "'";
             TypedQuery<Equipe> query = entityManager.createQuery(requete,Equipe.class);
             List<Equipe> equipeP = query.getResultList();
             equipe = equipeP.get(0);
@@ -126,22 +114,18 @@ public class Equipe
         return equipe;
     }
 
-    public boolean verificationDoublen(String nomEquipe,String nomTournoi,EntityManager entityManager)
+    public boolean verificationDoublen(String nomEquipe,EntityManager entityManager)
     {
-        //String requeteEquipe = "select e from Equipe e where e.nom='" + nomEquipe + "'";
-        String requete = "SELECT e FROM Equipe e JOIN e.tournois t WHERE e.nom='" + nomEquipe + "' and t.nom='" + nomTournoi + "'";
-        //String requeteTournoi = "select t from Tournois t where t.nom='" + nomTournoi + "'";
-
+        String requete = "SELECT e FROM Equipe e WHERE e.nom='" + nomEquipe + "'";
         TypedQuery<Equipe> query = entityManager.createQuery(requete,Equipe.class);
         List<Equipe> equipe = query.getResultList();
-
         if(equipe.size() == 0)
         {
             return false;
         }
         return true;
     }
-    public Equipe equipeQuiAMarquer(String[] date,String nomEquipe, EntityManager entityManager)
+    public Equipe equipeQuiAMarquer(String nomEquipe, EntityManager entityManager)
     {
         Equipe equipe = new Equipe();
         String requete = "select e from Equipe e where e.nom ='" + nomEquipe + "'";
@@ -184,7 +168,7 @@ public class Equipe
                 {
                     tirAuBut = tirAuBut.remplirTirAuBut(listeTirAuBut,match,transaction,entityManager);
                     match.setTirAuBut(tirAuBut);
-                    String requete = "select e from Equipe e join e.tournois t where e.nom='" + tirAuBut.getGagnantTirAuBut() + "' and t.nom='" + match.getTournois().getNom() + "'";
+                    String requete = "select e from Equipe e where e.nom='" + tirAuBut.getGagnantTirAuBut() + "'";
                     TypedQuery<Equipe> query = entityManager.createQuery(requete, Equipe.class);
                     List<Equipe> listeEquipe = query.getResultList();
                     equipeGagnante = listeEquipe.get(0);

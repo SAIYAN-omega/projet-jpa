@@ -2,8 +2,11 @@ package projet_jpa.classe;
 
 import javax.persistence.*;
 import javax.xml.crypto.Data;
-import java.sql.Date;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Date;
 import java.util.List;
 
 @Entity
@@ -42,16 +45,17 @@ public class Buteur
 
 
     public Buteur() {
+        this.listeMatch = new ArrayList<>();
     }
 
     public Buteur(int minuteBut, boolean butCsc, boolean butPenalty, Equipe equipe, Joueur joueur) {
         this.minuteBut = minuteBut;
         this.butCsc = butCsc;
         this.butPenalty = butPenalty;
+        this.listeMatch = new ArrayList<>();
         this.equipe = equipe;
         this.joueur = joueur;
     }
-
 
     public List<Match> getListeMatch() {
         return listeMatch;
@@ -101,56 +105,62 @@ public class Buteur
         this.joueur = joueur;
     }
 
-    public void remplirButeur(List<String> lines,EntityTransaction transaction,EntityManager entityManager)
+    public static List<Buteur> remplirButeur(List<String> lines,Match match , EntityTransaction transaction,EntityManager entityManager) throws ParseException
     {
         Equipe equipe = new Equipe();
         Joueur joueur = new Joueur();
         String[] donnerNettoyer = {};
-        String[] date = {};
         boolean butCsc = false;
         boolean penalty = false;
         int minuteBut = 0;
+        List<Buteur> listeButeur = new ArrayList<>();
 
         for (int i = 0; i < lines.size(); i++)
         {
             Buteur buteur = new Buteur();
             donnerNettoyer = TraitementFichier.nettoyerDonner(lines,i);
-            if(donnerNettoyer[3] == donnerNettoyer[1])
+            Date dateBut = TraitementFichier.convertirStringEnDate(donnerNettoyer);
+            if(!dateBut.after(match.getDateDebut()))
             {
-                date = TraitementFichier.separateurDate(donnerNettoyer);
-                equipe = equipe.equipeQuiAMarquer(date,donnerNettoyer[1],entityManager);
+                if(dateBut.equals(match.getDateDebut()))
+                {
+                    buteur.getListeMatch().add(match);
+
+                    joueur = joueur.remplirJoueur(donnerNettoyer,transaction,entityManager);
+                    buteur.setJoueur(joueur);
+
+                    equipe = equipe.equipeQuiAMarquer(donnerNettoyer[3],entityManager);
+                    buteur.setEquipe(equipe);
+
+                    penalty = TraitementFichier.TransformeStringEnBool(donnerNettoyer,7);
+                    buteur.setButPenalty(penalty);
+
+                    butCsc = TraitementFichier.TransformeStringEnBool(donnerNettoyer,6);
+                    buteur.setButCsc(butCsc);
+
+                    if(!donnerNettoyer[5].equals("NA"))
+                    {
+                        buteur.setMinuteBut(Integer.parseInt(donnerNettoyer[5]));
+                    }
+                    else
+                    {
+                        buteur.setMinuteBut(0);
+                    }
+
+                    transaction.begin();
+                    entityManager.persist(buteur);
+                    entityManager.flush();
+                    entityManager.clear();
+                    transaction.commit();
+
+                    listeButeur.add(buteur);
+                }
             }
             else
             {
-                date = TraitementFichier.separateurDate(donnerNettoyer);
-                equipe = equipe.equipeQuiAMarquer(date,donnerNettoyer[2],entityManager);
+                break;
             }
-            buteur.setEquipe(equipe);
-
-            joueur = joueur.remplirJoueur(donnerNettoyer,transaction,entityManager);
-            buteur.setJoueur(joueur);
-
-            butCsc = TraitementFichier.TransformeStringEnBool(donnerNettoyer,6);
-            buteur.setButCsc(butCsc);
-
-            penalty = TraitementFichier.TransformeStringEnBool(donnerNettoyer,7);
-            buteur.setButPenalty(penalty);
-            if(!donnerNettoyer[5].equals("NA"))
-            {
-                buteur.setMinuteBut(Integer.parseInt(donnerNettoyer[5]));
-            }
-            else
-            {
-                buteur.setMinuteBut(0);
-            }
-            transaction.begin();
-            entityManager.persist(buteur);
-            if(i % 100 == 0)
-            {
-                entityManager.flush();
-                entityManager.clear();
-            }
-            transaction.commit();
         }
+        return listeButeur;
     }
 }

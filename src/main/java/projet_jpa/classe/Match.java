@@ -175,61 +175,51 @@ public class Match
     }
 
 
-    public void ajouterMatchBdd(EntityTransaction transaction,EntityManager entitymanager,List<String> lines1,List<String> lines2) {
-        String[] donnerNettoyer = {};
-        String[] donnerNettoyerTirAuBut = {};
-        String[] dateNettoyer = {};
+    public void ajouterMatchBdd(EntityTransaction transaction,EntityManager entitymanager,List<String> fichierResultatMatch,List<String> fichierTirAuBut,List<String> fichierBut) throws ParseException {
+        String[] donnerNettoyerResultat = {};
+        String[] donnerNettoyerButeur = {};
+        List<Buteur> buteurs = new ArrayList<>();
         Lieu lieus = new Lieu();
         Tournois tournois = new Tournois();
         Equipe equipeHote = new Equipe();
         Equipe equipeInviter = new Equipe();
-        Buteur buteur = new Buteur();
         int j = 0;
-        List<Match> listeMatch = new ArrayList<>();
+        int h = 0;
         boolean paysNeutres = false;
-        Calendar cal = Calendar.getInstance();
-
-
-
-        for (int i = 0; i < lines1.size(); i++)
+        for (int i = 44763; i < fichierResultatMatch.size(); i++)
         {
             Match match = new Match();
             Equipe equipeGagnat = new Equipe();
-            TirAuBut tirAuBut = new TirAuBut();
-            donnerNettoyer = TraitementFichier.nettoyerDonner(lines1,i);
-            donnerNettoyerTirAuBut = TraitementFichier.nettoyerDonner(lines2,j);
+            donnerNettoyerResultat = TraitementFichier.nettoyerDonner(fichierResultatMatch,i);
 
-            lieus = lieus.remplirLieu(donnerNettoyer,entitymanager,transaction);
+//            donnerNettoyerButeur = TraitementFichier.nettoyerDonner(fichierBut,h);
+
+            lieus = lieus.remplirLieu(donnerNettoyerResultat,entitymanager,transaction);
             match.setLieu(lieus);
 
-            dateNettoyer = TraitementFichier.separateurDate(donnerNettoyer);
-            cal.set(Integer.parseInt(dateNettoyer[0]),Integer.parseInt(dateNettoyer[1]) - 1,Integer.parseInt(dateNettoyer[2]));
-            Date datedebut = cal.getTime();
-            match.setDateDebut(datedebut);
+            Date dateDebut = TraitementFichier.convertirStringEnDate(donnerNettoyerResultat);
+            match.setDateDebut(dateDebut);
 
-            paysNeutres = TraitementFichier.TransformeStringEnBool(donnerNettoyer,8);
+            paysNeutres = TraitementFichier.TransformeStringEnBool(donnerNettoyerResultat,8);
             match.setPaysNeutre(paysNeutres);
 
-            match.setScoreEquipeHote(Integer.parseInt(donnerNettoyer[3]));
-            match.setScoreEquipeInviter(Integer.parseInt(donnerNettoyer[4]));
+            match.setScoreEquipeHote(Integer.parseInt(donnerNettoyerResultat[3]));
+            match.setScoreEquipeInviter(Integer.parseInt(donnerNettoyerResultat[4]));
 
-            tournois = tournois.remplirTournois(donnerNettoyer,transaction,entitymanager);
+            tournois = tournois.remplirTournois(donnerNettoyerResultat,transaction,entitymanager);
             match.setTournois(tournois);
 
-            equipeHote = equipeHote.remplirEquipe(donnerNettoyer,1,transaction,entitymanager,tournois);
+            equipeHote = equipeHote.remplirEquipe(donnerNettoyerResultat,1,transaction,entitymanager);
             match.setEquipeHote(equipeHote);
 
-            equipeInviter = equipeInviter.remplirEquipe(donnerNettoyer,2,transaction,entitymanager,tournois);
+            equipeInviter = equipeInviter.remplirEquipe(donnerNettoyerResultat,2,transaction,entitymanager);
             match.setEquipInviter(equipeInviter);
 
-            equipeGagnat = equipeGagnat.equipeGagnante(match,lines2,transaction,entitymanager);
+            equipeGagnat = equipeGagnat.equipeGagnante(match,fichierTirAuBut,transaction,entitymanager);
             match.setEquipGagnante(equipeGagnat);
-            //equipeGagnat = null;
 
             transaction.begin();
-
             entitymanager.unwrap(Session.class).setCacheMode(CacheMode.IGNORE);
-
             entitymanager.persist(match);
             if(i % 100 == 0)
             {
@@ -237,9 +227,25 @@ public class Match
                 entitymanager.clear();
             }
             transaction.commit();
+            Date dateBut = TraitementFichier.convertirStringEnDate(donnerNettoyerButeur);
 
-
-
+            if((h != 41113) || (h < 41113))
+            {
+                if(dateDebut.equals(dateBut) && donnerNettoyerButeur[1].equals(donnerNettoyerResultat[1]))
+                {
+                    buteurs = Buteur.remplirButeur(fichierBut,match,transaction,entitymanager);
+                    match.setListButeur(buteurs);
+                    h += buteurs.size();
+                    transaction.begin();
+                    entitymanager.persist(buteurs);
+                    if(i % 100 == 0)
+                    {
+                        entitymanager.flush();
+                        entitymanager.clear();
+                    }
+                    transaction.commit();
+                }
+            }
         }
     }
 

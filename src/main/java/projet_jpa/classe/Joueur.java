@@ -99,8 +99,7 @@ public class Joueur
                 joueur.setPrenom(prenomEtNom[0]);
             }
             joueur.setNombreBut(1);
-            date = TraitementFichier.separateurDate(donnerNetoyer);
-            equipe = equipe.equipeQuiAMarquer(date,donnerNetoyer[3],entityManager);
+            equipe = equipe.equipeQuiAMarquer(donnerNetoyer[3],entityManager);
             joueur.setEquipe(equipe);
             transaction.begin();
             entityManager.persist(joueur);
@@ -145,4 +144,11 @@ public class Joueur
         return true;
     }
 
+    @Override
+    public String toString() {
+        return "Joueur{" +
+                "prenom='" + prenom + '\'' +
+                ", nom='" + nom + '\'' +
+                '}';
+    }
 }

@@ -20,17 +20,15 @@ public class Tournois
     private int id;
     @Column(name = "nom")
     private String nom;
-    @OneToMany(mappedBy = "tournois")
-    private List<Equipe> listeEquipe;
+
     @OneToMany(mappedBy = "tournois")
     private List<Match> match;
 
     public Tournois() {
     }
 
-    public Tournois(String nom, List<Equipe> listeEquipe, List<Match> match) {
+    public Tournois(String nom, List<Match> match) {
         this.nom = nom;
-        this.listeEquipe = listeEquipe;
         this.match = match;
     }
 
@@ -48,14 +46,6 @@ public class Tournois
 
     public void setNom(String nom) {
         this.nom = nom;
-    }
-
-    public List<Equipe> getListeEquipe() {
-        return listeEquipe;
-    }
-
-    public void setListeEquipe(List<Equipe> listeEquipe) {
-        this.listeEquipe = listeEquipe;
     }
 
     public List<Match> getMatch() {

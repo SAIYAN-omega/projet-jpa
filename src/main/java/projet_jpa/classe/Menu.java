@@ -1,7 +1,9 @@
 package projet_jpa.classe;
 
 import javax.persistence.EntityManager;
+import javax.persistence.EntityTransaction;
 import javax.persistence.TypedQuery;
+import javax.swing.plaf.synth.SynthTextAreaUI;
 import javax.xml.crypto.dom.DOMCryptoContext;
 import java.util.*;
 
@@ -19,15 +21,18 @@ public class Menu
         System.out.print("votre choix : ");
     }
 
+    public static void afficherMenu1()
+    {
+        System.out.println("choisisser le nombre de buteur ? max(13 588)");
+        System.out.println("votre choix : ");
+    }
+
     public static void demmarerApplication(EntityManager entityManager)
     {
         afficherMenu();
         Scanner scanner = new Scanner(System.in);
-        List<Joueur> listButeur = new ArrayList<>();
-        List<Buteur> listButeurTournois = new ArrayList<>();
-        List<Match> equipeGagnante = new ArrayList<>();
-        List<Match> equipeHote = new ArrayList<>();
-        List<Match> equipeInviter = new ArrayList<>();
+        List<String> listButeur = new ArrayList<>();
+        List<String> listEquipe = new ArrayList<>();
         int saisi = scanner.nextByte();
 
         while (saisi != 6)
@@ -35,28 +40,36 @@ public class Menu
             switch (saisi)
             {
                 case 1:
-                    listButeur = requete1(entityManager);
-                    afficherRequete1(listButeur);
+                    afficherMenu1();
+                    saisi = scanner.nextInt();
+                    listButeur = chercherLesMeilleurButeur(entityManager,saisi);
+                    afficherLesMeilleurButeur(listButeur);
                     break;
                 case 2:
-                    listButeurTournois = requete2(entityManager,"Friendly");
-                    compterBut(listButeurTournois);
+                    afficherMenu1();
+                    saisi = scanner.nextInt();
+                    listButeur = chercherLesMeilleurButeurParCompetition(entityManager,saisi,"FIFA World Cup qualification");
+                    afficherLesMeilleurButeur(listButeur);
                     break;
                 case 3:
-                    listButeur = requete3(entityManager,"France");
-                    compterButRequete3(listButeur);
+                    afficherMenu1();
+                    saisi = scanner.nextInt();
+                    listButeur = chercherLesMeilleursButeurParEquipe(entityManager,saisi,"France");
+                    afficherLesMeilleurButeur(listButeur);
                     break;
                 case 4:
-                    equipeGagnante = requete4EquipeGagnante(entityManager);
-                    compterVictoire(equipeGagnante);
+                    afficherMenu1();
+                    saisi = scanner.nextInt();
+                    listEquipe = chercherMeilleurRatioEquipeDeVictoire(entityManager,saisi);
+                    afficherLesMeilleurButeur(listEquipe);
                     break;
                 case 5:
-                    equipeInviter = requete5Aller(entityManager,"France","Spain");
-                    equipeHote = requete5Aller(entityManager,"Spain","France");
-                    compterVictoire(equipeInviter);
-                    compterVictoire(equipeHote);
+                    listEquipe = chercherEntreDeuxEquipe(entityManager,"France","Spain");
+                    afficherLesMeilleurButeur(listEquipe);
                     break;
                     default:
+                case 6:
+                    System.out.println("a bientot");
 
             }
             afficherMenu();
@@ -64,174 +77,104 @@ public class Menu
         }
     }
 
-    public static List<Joueur> requete1(EntityManager entityManager)
+    public static List<String> chercherLesMeilleurButeur(EntityManager entityManager,int max)
     {
-        TypedQuery<Joueur> query = entityManager.createQuery("select j from Joueur j where j.nombreBut between 20 and 100 order by j.nombreBut desc",Joueur.class);
-        List<Joueur> listMeilleurButeur = query.getResultList();
-        return listMeilleurButeur;
-    }
-
-    public static void afficherRequete1(List<Joueur> listMeilleurButeur)
-    {
-        for (int i = 0; i < listMeilleurButeur.size(); i++)
+        List<String> ListMeilleurButeurEnString = new ArrayList<>();
+        TypedQuery<Joueur> query = entityManager.createQuery("select j from Joueur j order by j.nombreBut desc",Joueur.class);
+        List<Joueur> ListMeilleurButeur = query.getResultList();
+        for (int i = 0; i < max; i++)
         {
-            System.out.println("#" + (i + 1) + "    prenom : " + listMeilleurButeur.get(i).getPrenom() + "      nom : " + listMeilleurButeur.get(i).getNom() + "        nombre BUT : " + listMeilleurButeur.get(i).getNombreBut());
+            ListMeilleurButeurEnString.add("prenom : " + ListMeilleurButeur.get(i).getPrenom() + "  nom : " + ListMeilleurButeur.get(i).getNom() + "    Total de but : " + ListMeilleurButeur.get(i).getNombreBut());
         }
+        return ListMeilleurButeurEnString;
     }
 
-    public static List<Buteur> requete2(EntityManager entityManager,String tournois)
+    public static void afficherLesMeilleurButeur(List<String> listMeilleurButeurs)
     {
-        TypedQuery<Buteur> query = entityManager.createQuery("select b from Buteur b join b.equipe e join e.tournois t where t.nom='"+tournois+"'",Buteur.class);
-        List<Buteur> listMeilleurButeur = query.getResultList();
-        return listMeilleurButeur;
-    }
-
-    public static void compterBut(List<Buteur> listButeur)
-    {
-        HashMap<String,Integer> compteurs = new HashMap<>();
-
-        for (int i = 0; i < listButeur.size(); i++)
-        {
-            Buteur buteur = listButeur.get(i);
-            String nom = "Prenom : " + buteur.getJoueur().getPrenom() + "   nom : " + buteur.getJoueur().getNom();
-
-            Integer compteur = compteurs.get(nom);
-            if(compteur == null)
-            {
-                compteur = 0;
-            }
-            compteur++;
-            compteurs.put(nom,compteur);
-        }
-        Set<String> nom = compteurs.keySet();
-        Iterator<String> iterator = nom.iterator();
-        System.out.println("voici tous les buteurs de la competition : " + listButeur.get(0).getEquipe().getTournois());
+        Iterator<String> iterator = listMeilleurButeurs.iterator();
         while (iterator.hasNext())
         {
-            String noms = iterator.next();;
-            Integer nombreBut = compteurs.get(noms);
-            System.out.println(noms + "     nombre de but : " + nombreBut);
+            System.out.println(iterator.next());
         }
     }
 
-    public static List<Joueur> requete3(EntityManager entityManager,String nomEquipe)
+    public static List<String> chercherLesMeilleurButeurParCompetition(EntityManager entityManager,int max,String nomTournois)
     {
-        TypedQuery<Joueur> query = entityManager.createQuery("select j from Joueur j join j.equipe e where e.nom='" + nomEquipe + "'",Joueur.class);
-        List<Joueur> listMeilleurButeur = query.getResultList();
-        return listMeilleurButeur;
-    }
-
-    public static void compterButRequete3(List<Joueur> listButeur)
-    {
-        for (int i = 0; i < listButeur.size(); i++)
+        List<String> ListMeilleurButeurEnString = new ArrayList<>();
+        List<Joueur> listjoueur = new ArrayList<>();
+        for (int i = 0; i < max; i++)
         {
-            System.out.println("Prenoms : " + listButeur.get(i).getPrenom() + "     nom : " + listButeur.get(i).getNom() + " nombreBut : " + listButeur.get(i).getNombreBut());
+            TypedQuery<Object[]> queryCompteur = entityManager.createQuery("select j, count(b) from Buteur b join b.listeMatch m join b.joueur j join m.tournois t where t.nom='"
+                    + nomTournois + "' group by j order by count(b) desc",Object[].class);
+            List<Object[]> listJoueurCompteur = queryCompteur.getResultList();
+            listjoueur.add((Joueur)listJoueurCompteur.get(i)[0]);
+            ListMeilleurButeurEnString.add("prenom : " + listjoueur.get(i).getPrenom() + "  nom : " + listjoueur.get(i).getNom() + "     nombre de but : " + listJoueurCompteur.get(i)[1]);
         }
+        return ListMeilleurButeurEnString;
     }
 
-    public static List<Match> requete4EquipeGagnante(EntityManager entityManager)
+    public static  List<String> chercherLesMeilleursButeurParEquipe(EntityManager entityManager,int max,String nomEquipe)
     {
-        TypedQuery<Match> query = entityManager.createQuery("select m from Match m ", Match.class);
-        List<Match> listEquipeGagnante = query.getResultList();
-        return listEquipeGagnante;
-    }
-
-    public static void compterVictoire(List<Match> ListEquipGagnante)
-    {
-        HashMap<String,Integer> compteurGagnant = new HashMap<>();
-        HashMap<String,Integer> compteursHote = new HashMap<>();
-        HashMap<String,Integer> compteurInviter = new HashMap<>();
-
-        for (int i = 0; i < ListEquipGagnante.size(); i++)
+        List<String> ListMeilleurButeurEnString = new ArrayList<>();
+        List<Joueur> listjoueur = new ArrayList<>();
+        TypedQuery<Joueur> query = entityManager.createQuery("select j from Joueur j join j.equipe e where e.nom='" + nomEquipe + "' order by j.nombreBut desc",Joueur.class);
+        List<Joueur> listeMatch = query.getResultList();
+        for (int i = 0; i < max; i++)
         {
-            Equipe equipeGagnante = ListEquipGagnante.get(i).getEquipGagnante();
-            Equipe equipeHote = ListEquipGagnante.get(i).getEquipeHote();
-            Equipe equipeInviter = ListEquipGagnante.get(i).getEquipInviter();
-            if(equipeGagnante != null)
-            {
-                String nomEquipeGagnante = "nom : " + equipeGagnante.getNom();
-
-                Integer compteurGagnants = compteurGagnant.get(nomEquipeGagnante);
-
-                if(compteurGagnants == null)
-                {
-                    compteurGagnants = 0;
-                }
-                compteurGagnants++;
-                compteurGagnant.put(nomEquipeGagnante,compteurGagnants);
-            }
-            String nomEquipeHote = "nom : " + equipeHote.getNom();
-            String nomEquipeInviter = "nom : " + equipeInviter.getNom();
-            Integer compteurHotes = compteursHote.get(nomEquipeHote);
-            Integer compteurInviters = compteurInviter.get(nomEquipeInviter);
-            if(compteurHotes == null)
-            {
-                compteurHotes = 0;
-            }
-            if(compteurInviters == null)
-            {
-                compteurInviters = 0;
-            }
-            compteurHotes++;
-            compteurInviters++;
-            compteursHote.put(nomEquipeHote,compteurHotes);
-            compteurInviter.put(nomEquipeInviter,compteurInviters);
+            ListMeilleurButeurEnString.add("prenom : " + listeMatch.get(i).getPrenom() + "  nom : " + listeMatch.get(i).getNom() + "    Total de but : " + listeMatch.get(i).getNombreBut());
         }
-        Set<String> nomInviter = compteurInviter.keySet();
-        Set<String> nomgagnant = compteurGagnant.keySet();
-        Set<String> nomHote = compteursHote.keySet();
-        Iterator<String> iterator = nomInviter.iterator();
-        while (iterator.hasNext())
+
+        return ListMeilleurButeurEnString;
+    }
+
+    public static List<String> chercherMeilleurRatioEquipeDeVictoire(EntityManager entityManager,int max)
+    {
+        List<String> ListMeilleurButeurEnString = new ArrayList<>();
+        List<Equipe> listEquipe = new ArrayList<>();
+        String ratio = "";
+        for (int i = 0; i < max; i++)
         {
-            String noms = iterator.next();
-            Integer nombreVictoire = compteurGagnant.getOrDefault(noms,0);
-            Integer nombreMatcDisputer = compteurInviter.getOrDefault(noms,0) + compteursHote.getOrDefault(noms,0);
-            if(nombreVictoire != null)
-            {
-                System.out.println("nom : " + noms + " ratio Victoire : " +  nombreVictoire/nombreMatcDisputer);
-                System.out.println(nombreVictoire + " / " + nombreMatcDisputer);
-            }
-            else
-            {
-                System.out.println("nom : " + noms + " ratio Victoire : " +  0);
-                System.out.println(0 + " / " + nombreMatcDisputer);
-            }
+            TypedQuery<Object[]> queryCompteurG = entityManager.createQuery("select g, count(m) from Match m join m.equipGagnante g group by g order by count(m) desc",Object[].class);
+            List<Object[]> listMatchCompteurG = queryCompteurG.getResultList();
+            listEquipe.add((Equipe)listMatchCompteurG.get(i)[0]);
 
+            TypedQuery<Long> queryCompteurJ = entityManager.createQuery("select count(m) from Match m join m.equipeHote h join m.equipInviter i where h.nom='"
+                    + listEquipe.get(i).getNom() + "' or i.nom='" + listEquipe.get(i).getNom() + "'",Long.class);
+            List<Long> listMatchCompteurJ = queryCompteurJ.getResultList();
 
+            ratio = calculerRatio(listMatchCompteurJ.get(0),(Long)listMatchCompteurG.get(i)[1]);
+            ListMeilleurButeurEnString.add("nom : " + listEquipe.get(i).getNom() + "     nombre de victoire : " + listMatchCompteurG.get(i)[1] + "/" + listMatchCompteurJ + "  ratio en pourçentage : " + ratio + "%" );
         }
-
+        return ListMeilleurButeurEnString;
     }
 
-    public static List<Match> requete5Aller(EntityManager entityManager,String equipe1,String equipe2)
+    public static String calculerRatio(Long matchTotale,Long matchGagner)
     {
-        TypedQuery<Match> query = entityManager.createQuery("select m from Match m join m.equipeHote h join m.equipInviter i where h.nom='" + equipe1 + "' and i.nom='" + equipe2 + "'", Match.class);
-        List<Match> listEquipeGagnante = query.getResultList();
-        return listEquipeGagnante;
+        double ratio = 0.0;
+        ratio = (double)matchGagner / (double)matchTotale  * 100.0;
+        String resultat = String.format("%.1f",ratio);
+        return resultat;
     }
 
-    public static List<Match> requete5Retour(EntityManager entityManager,String equipe1,String equipe2)
+    public static List<String> chercherEntreDeuxEquipe(EntityManager entityManager,String nomequipe1,String nomEquipe2)
     {
-        TypedQuery<Match> query = entityManager.createQuery("select m from Match m join m.equipeHote h join m.equipInviter i where h.nom='" + equipe2 + "' and i.nom='" + equipe1 + "'", Match.class);
-        List<Match> listEquipeGagnante = query.getResultList();
-        return listEquipeGagnante;
+        String[] rechercheCibler = {nomequipe1,nomEquipe2};
+        List<String> ListMeilleurButeurEnString = new ArrayList<>();
+        String ratio = "";
+        for (int i = 0; i < rechercheCibler.length; i++)
+        {
+            TypedQuery<Long> queryCompteurG = entityManager.createQuery("select count(m) from Match m join m.equipGagnante g where g.nom='" + rechercheCibler[i] + "'", Long.class);
+            List<Long> nombreDeMatchGagner = queryCompteurG.getResultList();
+
+            TypedQuery<Long> queryCompteurJ = entityManager.createQuery("select count(m) from Match m join m.equipeHote h join m.equipInviter i where h.nom='"
+                    + rechercheCibler[i] + "' or i.nom='" + rechercheCibler[1] + "'",Long.class);
+            List<Long> nombreDeMatchJouer = queryCompteurJ.getResultList();
+
+            ratio = calculerRatio(nombreDeMatchJouer.get(0),nombreDeMatchGagner.get(0));
+            ListMeilleurButeurEnString.add("nom equipe : " + rechercheCibler[i] + "     nombre de victoire : " + nombreDeMatchGagner + "/" + nombreDeMatchJouer + "      ratio : " + ratio + "%");
+        }
+        return ListMeilleurButeurEnString;
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
