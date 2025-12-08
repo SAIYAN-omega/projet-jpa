@@ -24,9 +24,18 @@ public class Tournois
     @OneToMany(mappedBy = "tournois")
     private List<Match> match;
 
+    /**
+     * Constructeur par défaut.
+     */
     public Tournois() {
     }
 
+    /**
+     * Constructeur avec initialisation des attributs.
+     *
+     * @param nom   Nom du tournoi.
+     * @param match Liste des matchs associés au tournoi.
+     */
     public Tournois(String nom, List<Match> match) {
         this.nom = nom;
         this.match = match;
@@ -56,6 +65,15 @@ public class Tournois
         this.match = match;
     }
 
+    /**
+     * Remplit une instance de Tournois à partir d'un tableau de données.
+     * Si le tournoi n'existe pas encore en base, il sera créé et persisté.
+     *
+     * @param donneNettoyer Tableau de chaînes contenant les données du tournoi.
+     * @param transaction   Transaction JPA pour persister le tournoi si nécessaire.
+     * @param entityManager L'EntityManager pour exécuter les opérations JPA.
+     * @return Une instance de Tournois remplie et persistée si nécessaire.
+     */
     public Tournois remplirTournois(String[] donneNettoyer,EntityTransaction transaction,EntityManager entityManager)
     {
         Tournois tournois = new Tournois();
@@ -76,6 +94,13 @@ public class Tournois
         return tournois;
     }
 
+    /**
+     * Vérifie si un tournoi avec un nom donné existe déjà en base.
+     *
+     * @param nom           Nom du tournoi à vérifier.
+     * @param entityManager L'EntityManager pour exécuter la requête JPA.
+     * @return true si le tournoi existe déjà, false sinon.
+     */
     public boolean verificationDoublen(String nom,EntityManager entityManager)
     {
 

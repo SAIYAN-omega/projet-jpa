@@ -43,11 +43,23 @@ public class Buteur
     private Joueur joueur;
 
 
-
+    /**
+     * Constructeur par défaut.
+     * Initialise la liste des matchs à une nouvelle ArrayList vide.
+     */
     public Buteur() {
         this.listeMatch = new ArrayList<>();
     }
 
+    /**
+     * Constructeur paramétré.
+     *
+     * @param minuteBut Le minute du but marqué.
+     * @param butCsc    Indique si le but est un but contre son camp (true) ou non (false).
+     * @param butPenalty Indique si le but est marqué sur penalty (true) ou non (false).
+     * @param equipe    L'équipe du joueur ayant marqué le but.
+     * @param joueur    Le joueur qui a marqué le but.
+     */
     public Buteur(int minuteBut, boolean butCsc, boolean butPenalty, Equipe equipe, Joueur joueur) {
         this.minuteBut = minuteBut;
         this.butCsc = butCsc;
@@ -57,54 +69,128 @@ public class Buteur
         this.joueur = joueur;
     }
 
+
+    /**
+     * Récupère la liste des matchs associés à ce buteur.
+     *
+     * @return La liste des matchs.
+     */
     public List<Match> getListeMatch() {
         return listeMatch;
     }
 
+
+    /**
+     * Définit la liste des matchs associés à ce buteur.
+     *
+     * @param listeMatch La nouvelle liste de matchs.
+     */
     public void setListeMatch(List<Match> listeMatch) {
         this.listeMatch = listeMatch;
     }
+
+    /**
+     * Récupère l'équipe du joueur.
+     *
+     * @return L'équipe.
+     */
 
     public Equipe getEquipe() {
         return equipe;
     }
 
+    /**
+     * Définit l'équipe du joueur.
+     *
+     * @param equipe L'équipe à associer au joueur.
+     */
     public void setEquipe(Equipe equipe) {
         this.equipe = equipe;
     }
 
+    /**
+     * Récupère la minute du but.
+     *
+     * @return La minute du but.
+     */
     public int getMinuteBut() {
         return minuteBut;
     }
 
+    /**
+     * Définit la minute du but.
+     *
+     * @param minuteBut La minute à définir.
+     */
     public void setMinuteBut(int minuteBut) {
         this.minuteBut = minuteBut;
     }
 
+    /**
+     * Indique si le but est un but contre son camp.
+     *
+     * @return true si c'est un CSC, false sinon.
+     */
     public boolean isButCsc() {
         return butCsc;
     }
 
+    /**
+     * Définit si le but est un but contre son camp.
+     *
+     * @param butCsc true si c'est un CSC, false sinon.
+     */
     public void setButCsc(boolean butCsc) {
         this.butCsc = butCsc;
     }
 
+    /**
+     * Indique si le but est marqué sur penalty.
+     *
+     * @return true si c'est un penalty, false sinon.
+     */
     public boolean isButPenalty() {
         return butPenalty;
     }
 
+    /**
+     * Définit si le but est marqué sur penalty.
+     *
+     * @param butPenalty true si c'est un penalty, false sinon.
+     */
     public void setButPenalty(boolean butPenalty) {
         this.butPenalty = butPenalty;
     }
 
+    /**
+     * Récupère le joueur ayant marqué le but.
+     *
+     * @return Le joueur.
+     */
     public Joueur getJoueur() {
         return joueur;
     }
 
+    /**
+     * Définit le joueur ayant marqué le but.
+     *
+     * @param joueur Le joueur à associer au but.
+     */
     public void setJoueur(Joueur joueur) {
         this.joueur = joueur;
     }
 
+    /**
+     * Remplit une liste de buteurs à partir d'une liste de chaînes représentant les données.
+     * Cette méthode crée et persiste les instances de Buteur associées à un match donné.
+     *
+     * @param lines         La liste de chaînes contenant les données des buteurs.
+     * @param match         Le match auquel les buteurs sont associés.
+     * @param transaction   La transaction JPA utilisée pour persister les objets.
+     * @param entityManager L'EntityManager utilisé pour les opérations JPA.
+     * @return Une liste de Buteur remplie et persistée correspondant aux données fournies.
+     * @throws ParseException Si une date fournie dans les données ne peut pas être parsée.
+     */
     public static List<Buteur> remplirButeur(List<String> lines,Match match , EntityTransaction transaction,EntityManager entityManager) throws ParseException
     {
         Equipe equipe = new Equipe();
